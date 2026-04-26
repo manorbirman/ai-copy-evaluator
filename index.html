@@ -1,452 +1,327 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Copy Evaluator — WSC</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
-  <style>
-    body { background: #1a1a2e; color: #e0e0e0; font-family: 'Segoe UI', sans-serif; }
-    .page-header { background: #16213e; border-bottom: 1px solid #2a2a4a; padding: 18px 24px; }
-    .page-header h3 { color: #fff; margin: 0 0 4px; font-weight: 700; }
-    .page-header p { color: #9090b0; margin: 0; font-size: 0.88rem; }
-    .filter-bar { background: #16213e; border-bottom: 1px solid #2a2a4a; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-    .filter-bar label { color: #9090b0; font-size: 0.8rem; font-weight: 600; margin: 0; white-space: nowrap; }
-    .filter-bar select, .filter-bar input[type=number] { background: #0f3460; color: #fff; border: 1px solid #2a2a5a; border-radius: 4px; padding: 5px 8px; font-size: 0.85rem; }
-    .filter-bar select option { background: #0f3460; }
-    .stats { color: #9090b0; font-size: 0.85rem; margin-left: auto; }
-    .stats strong { color: #fff; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; padding: 24px; }
-    .card-wrap { background: #16213e; border: 1px solid #2a2a4a; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
-    .video-wrap { background: #0a0a1a; height: 200px; position: relative; display: flex; align-items: center; justify-content: center; }
-    .video-wrap video { width: 100%; height: 100%; object-fit: contain; }
-    .video-placeholder { text-align: center; color: #555; }
-    .video-placeholder i { font-size: 2.5rem; display: block; margin-bottom: 6px; }
-    .card-body-inner { padding: 14px; flex: 1; display: flex; flex-direction: column; }
-    .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
-    .badge-sport { background: #2a2a4a; color: #c0c0e0; }
-    .badge-yt { background: #c00; color: #fff; }
-    .badge-x { background: #222; color: #fff; }
-    .badge-tiktok { background: #555; color: #fff; }
-    .badge-instagram { background: #833ab4; color: #fff; }
-    .badge-facebook { background: #1877f2; color: #fff; }
-    .badge-ghl { background: #0a6e8a; color: #fff; }
-    .badge-top10 { background: #1a6e2a; color: #fff; }
-    .badge-daily { background: #7a5a00; color: #fff; }
-    .badge-weekly { background: #1a3a8a; color: #fff; }
-    .badge-monthly { background: #5a1a8a; color: #fff; }
-    .badge-duration { background: #2a2a2a; color: #aaa; margin-left: auto; }
-    .copy-label { font-size: 0.7rem; color: #6060a0; font-weight: 700; text-transform: uppercase; margin-bottom: 2px; }
-    .copy-title { color: #fff; font-weight: 700; font-size: 0.95rem; line-height: 1.35; margin-bottom: 10px; }
-    .copy-desc { color: #b0b0c8; font-size: 0.85rem; line-height: 1.5; margin-bottom: 12px; }
-    .eval-toggle { background: #0f3460; border: 1px solid #2a2a5a; color: #c0c0e0; width: 100%; padding: 7px 12px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; margin-top: auto; }
-    .eval-toggle:hover { background: #1a4a80; }
-    .eval-panel { border-top: 1px solid #2a2a4a; padding: 14px; display: none; }
-    .eval-panel.open { display: block; }
-    .eval-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .eval-header span { color: #fff; font-weight: 700; font-size: 0.9rem; }
-    .score-pills { display: flex; gap: 6px; }
-    .score-pass { background: #155724; color: #c3e6cb; border-radius: 4px; padding: 2px 8px; font-size: 0.78rem; }
-    .score-fail { background: #721c24; color: #f5c6cb; border-radius: 4px; padding: 2px 8px; font-size: 0.78rem; }
-    .checklist-item { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #2a2a4a; }
-    .checklist-item:last-child { border-bottom: none; margin-bottom: 0; }
-    .item-label { color: #e0e0e0; font-size: 0.88rem; font-weight: 600; margin-bottom: 2px; }
-    .item-desc { color: #7070a0; font-size: 0.78rem; margin-bottom: 6px; }
-    .verdict-btns { display: flex; gap: 4px; }
-    .verdict-btn { border: 1px solid #3a3a5a; background: #0f0f2a; color: #9090b0; border-radius: 4px; padding: 3px 10px; cursor: pointer; font-size: 0.78rem; transition: all 0.15s; }
-    .verdict-btn:hover { border-color: #6060a0; color: #c0c0e0; }
-    .verdict-btn.active-pass { background: #155724; border-color: #28a745; color: #c3e6cb; }
-    .verdict-btn.active-fail { background: #721c24; border-color: #dc3545; color: #f5c6cb; }
-    .verdict-btn.active-na { background: #3a3a5a; border-color: #6060a0; color: #c0c0e0; }
-    .notes-field { width: 100%; background: #0a0a1a; border: 1px solid #2a2a4a; color: #c0c0e0; border-radius: 4px; padding: 6px 8px; font-size: 0.8rem; resize: none; margin-top: 6px; }
-    .summary-bar { text-align: center; border-radius: 4px; padding: 6px; font-size: 0.85rem; font-weight: 700; margin-top: 10px; }
-    .summary-pass { background: #155724; color: #c3e6cb; }
-    .summary-fail { background: #721c24; color: #f5c6cb; }
-    .demo-badge { background: #856404; color: #fff3cd; border-radius: 4px; padding: 4px 12px; font-size: 0.78rem; font-weight: 700; }
-    .empty-state { text-align: center; padding: 80px 20px; color: #555; }
-    .empty-state i { font-size: 3rem; margin-bottom: 12px; display: block; }
-    .btn-refresh { background: #0f3460; border: 1px solid #2a2a5a; color: #c0c0e0; border-radius: 4px; padding: 5px 10px; cursor: pointer; font-size: 0.85rem; }
-    .btn-refresh:hover { background: #1a4a80; }
-    .divider { border-left: 1px solid #2a2a4a; height: 28px; }
-    .limits-bar { background: #16213e; border-bottom: 1px solid #2a2a4a; padding: 0 24px; }
-    .limits-toggle { background: none; border: none; color: #6060a0; font-size: 0.8rem; font-weight: 600; padding: 8px 0; cursor: pointer; display: flex; align-items: center; gap: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
-    .limits-toggle:hover { color: #9090c0; }
-    .limits-table-wrap { padding-bottom: 14px; display: none; overflow-x: auto; }
-    .limits-table-wrap.open { display: block; }
-    .limits-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
-    .limits-table th { color: #6060a0; font-weight: 700; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.05em; padding: 6px 12px; border-bottom: 1px solid #2a2a4a; text-align: left; white-space: nowrap; }
-    .limits-table td { padding: 7px 12px; border-bottom: 1px solid #1e1e3a; color: #c0c0e0; vertical-align: top; }
-    .limits-table tr:last-child td { border-bottom: none; }
-    .limits-table td:first-child { font-weight: 700; color: #fff; white-space: nowrap; }
-    .limits-table td .limit-hard { color: #f5c6cb; font-size: 0.75rem; }
-    .limits-table td .limit-sub { color: #9090b0; font-size: 0.75rem; }
-    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; padding: 12px; } .filter-bar { gap: 8px; } }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Copy Evaluator — WSC Sports</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    padding: 28px 32px;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .page-header { margin-bottom: 24px; }
+  .page-header h1 { font-size: 1.3rem; font-weight: 700; color: #f8fafc; margin-bottom: 3px; }
+  .page-header .meta { font-size: 0.72rem; color: #475569; display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; }
+  .badge {
+    font-family: monospace; font-size: 0.65rem; font-weight: 700;
+    padding: 2px 7px; border-radius: 4px;
+    background: #1e3a8a; color: #93c5fd; border: 1px solid #2563eb;
+  }
+  .badge.sport  { background: #14532d; color: #86efac; border-color: #16a34a; }
+  .badge.pp     { background: #3b0764; color: #d8b4fe; border-color: #7c3aed; }
+  .badge.story  { background: #431407; color: #fdba74; border-color: #ea580c; }
+  .badge.pass   { background: #14532d; color: #86efac; border-color: #16a34a; }
+  .badge.fail   { background: #450a0a; color: #fca5a5; border-color: #dc2626; }
+  .badge.na     { background: #1e293b; color: #94a3b8; border-color: #475569; }
+
+  /* Filters */
+  .filter-bar {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 28px; align-items: center;
+  }
+  .filter-bar label { font-size: 0.72rem; color: #64748b; margin-right: 4px; }
+  .filter-bar select {
+    background: #1e293b; border: 1px solid #334155; color: #e2e8f0;
+    border-radius: 6px; padding: 6px 10px; font-size: 0.78rem; cursor: pointer;
+  }
+  .filter-bar select:focus { outline: none; border-color: #3b82f6; }
+  .count-pill {
+    margin-left: auto; font-size: 0.72rem; color: #64748b;
+    background: #1e293b; border: 1px solid #334155;
+    padding: 4px 10px; border-radius: 99px;
+  }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 20px;
+  }
+
+  /* Card */
+  .card {
+    background: #141924; border: 1px solid #1e293b;
+    border-radius: 10px; overflow: hidden;
+    display: flex; flex-direction: column;
+    transition: border-color 0.15s;
+  }
+  .card:hover { border-color: #334155; }
+
+  /* Video area */
+  .video-wrap {
+    position: relative; background: #0a0e17;
+    aspect-ratio: 16/9; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .video-wrap video { width: 100%; height: 100%; object-fit: cover; }
+  .video-placeholder {
+    width: 100%; height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px;
+    color: #334155; font-size: 0.8rem;
+  }
+  .video-placeholder .play-icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: #1e293b; border: 1px solid #334155;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+
+  /* Card body */
+  .card-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .badges-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .copy-title {
+    font-size: 0.88rem; font-weight: 600; color: #f1f5f9;
+    line-height: 1.4; margin-bottom: 5px;
+  }
+  .copy-desc { font-size: 0.77rem; color: #94a3b8; line-height: 1.55; }
+
+  /* Checklist */
+  .checklist-toggle {
+    font-size: 0.72rem; color: #64748b; cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+    border: none; background: none; padding: 0; user-select: none;
+  }
+  .checklist-toggle:hover { color: #94a3b8; }
+  .checklist-toggle .arrow { transition: transform 0.2s; display: inline-block; }
+  .checklist-toggle.open .arrow { transform: rotate(90deg); }
+
+  .checklist { display: none; flex-direction: column; gap: 6px; margin-top: 2px; }
+  .checklist.open { display: flex; }
+
+  .check-item { display: flex; align-items: flex-start; gap: 8px; }
+  .check-label { font-size: 0.75rem; color: #94a3b8; flex: 1; line-height: 1.4; padding-top: 2px; }
+  .check-label strong { color: #cbd5e1; }
+  .toggle-group { display: flex; gap: 3px; flex-shrink: 0; }
+  .toggle-btn {
+    font-size: 0.6rem; font-weight: 700; padding: 2px 6px;
+    border-radius: 3px; border: 1px solid #334155;
+    background: #1e293b; color: #64748b; cursor: pointer;
+    transition: all 0.1s;
+  }
+  .toggle-btn.active-pass { background: #14532d; color: #86efac; border-color: #16a34a; }
+  .toggle-btn.active-fail { background: #450a0a; color: #fca5a5; border-color: #dc2626; }
+  .toggle-btn.active-na   { background: #1e293b; color: #94a3b8; border-color: #64748b; }
+
+  .notes-field {
+    width: 100%; background: #0f1117; border: 1px solid #1e293b;
+    border-radius: 5px; color: #94a3b8; font-size: 0.73rem;
+    padding: 6px 8px; resize: vertical; min-height: 48px; font-family: inherit;
+  }
+  .notes-field:focus { outline: none; border-color: #334155; }
+  .notes-field::placeholder { color: #334155; }
+
+  /* Score */
+  .score-row {
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid #1e293b; padding-top: 10px; margin-top: 2px;
+  }
+  .score-label { font-size: 0.7rem; color: #64748b; }
+  .score-badge {
+    font-size: 0.72rem; font-weight: 700; padding: 3px 10px;
+    border-radius: 99px; border: 1px solid; transition: all 0.2s;
+  }
+  .score-0   { background: #1e293b; color: #64748b; border-color: #334155; }
+  .score-low { background: #450a0a; color: #fca5a5; border-color: #dc2626; }
+  .score-mid { background: #422006; color: #fdba74; border-color: #ea580c; }
+  .score-high{ background: #14532d; color: #86efac; border-color: #16a34a; }
+
+  .empty { text-align: center; color: #334155; padding: 60px 0; font-size: 0.85rem; }
+</style>
 </head>
 <body>
 
-<!-- PAGE HEADER -->
-<div class="page-header d-flex align-items-start justify-content-between">
-  <div>
-    <h3><i class="fas fa-robot mr-2" style="color:#4a90e2"></i>AI Copy Evaluator</h3>
-    <p>Review and evaluate AI-generated titles &amp; descriptions across sports, storylines, and platforms.</p>
+<div class="page-header">
+  <h1>&#x1F916; AI Copy Evaluator</h1>
+  <div class="meta">
+    <span>Group <span class="badge">104373</span></span>
+    <span>8-item evaluation checklist</span>
+    <span>WSC Sports &middot; Internal Tool</span>
   </div>
-  <div id="demoBadge" class="demo-badge" style="display:none">Demo Mode</div>
 </div>
 
-<!-- FILTER BAR -->
 <div class="filter-bar">
-  <label>Group ID</label>
-  <input type="number" id="filterGroup" value="104373" style="width:110px" onchange="applyFilters()" />
-
-  <div class="divider"></div>
-
-  <label>Sport</label>
-  <select id="filterSport" onchange="applyFilters()">
-    <option value="all">All Sports</option>
-  </select>
-
-  <label>Platform</label>
-  <select id="filterPlatform" onchange="applyFilters()">
-    <option value="all">All Platforms</option>
-    <option value="youtube">YouTube</option>
-    <option value="x">X (Twitter)</option>
-    <option value="tiktok">TikTok</option>
-    <option value="instagram">Instagram</option>
-    <option value="facebook">Facebook</option>
-  </select>
-
-  <label>Storyline</label>
-  <select id="filterStoryline" onchange="applyFilters()">
-    <option value="all">All Storylines</option>
-    <option value="ghl">Game Highlights (GHL)</option>
-    <option value="top10">Top 10</option>
-    <option value="daily">Daily</option>
-    <option value="weekly">Weekly</option>
-    <option value="monthly">Monthly</option>
-  </select>
-
-  <div class="stats ml-auto" id="statsLabel"></div>
-  <button class="btn-refresh" onclick="loadStories()" title="Refresh"><i class="fas fa-sync-alt"></i></button>
-</div>
-
-<!-- PLATFORM LIMITS REFERENCE -->
-<div class="limits-bar">
-  <button class="limits-toggle" onclick="toggleLimits(this)">
-    <i class="fas fa-ruler-combined"></i> Platform Copy Limits <i class="fas fa-chevron-down" id="limitsChevron" style="font-size:0.7rem"></i>
-  </button>
-  <div class="limits-table-wrap" id="limitsTable">
-    <table class="limits-table">
-      <thead>
-        <tr>
-          <th>Platform</th>
-          <th>Title / Headline Limit</th>
-          <th>Description / Hook Limit</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><span class="badge badge-pill badge-yt" style="font-size:0.7rem">YT</span>&nbsp; YouTube (Long-form)</td>
-          <td>~70 chars <span class="limit-sub">(~10–15 words)</span></td>
-          <td>125–200 words <span class="limit-sub">(800–1,300 chars)</span></td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-pill badge-x" style="font-size:0.7rem">X</span>&nbsp; X (Twitter)</td>
-          <td class="limit-hard">&lt;280 chars total post</td>
-          <td>First 100–150 chars <span class="limit-sub">(critical hook)</span></td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-pill badge-tiktok" style="font-size:0.7rem">TK</span>&nbsp; Short Vertical (TK/Reels)</td>
-          <td>20–40 chars <span class="limit-sub">(~4–6 words)</span></td>
-          <td class="limit-hard">&lt;60 words <span class="limit-sub">(short, punchy hooks)</span></td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-pill badge-facebook" style="font-size:0.7rem">FB</span>&nbsp; Facebook</td>
-          <td>40–45 chars <span class="limit-sub">(~5 words)</span></td>
-          <td>125–150 chars <span class="limit-sub">(~19 words)</span></td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-pill badge-instagram" style="font-size:0.7rem">IG</span>&nbsp; Instagram</td>
-          <td>30 chars <span class="limit-sub">(username max)</span></td>
-          <td>125–150 chars <span class="limit-sub">(feed visibility)</span></td>
-        </tr>
-      </tbody>
-    </table>
+  <div>
+    <label>Sport</label>
+    <select id="filter-sport" onchange="applyFilters()">
+      <option value="">All Sports</option>
+      <option>Tennis</option>
+      <option>Cricket</option>
+      <option>AFL</option>
+      <option>Handball</option>
+      <option>Badminton</option>
+    </select>
   </div>
+  <div>
+    <label>Publish Point</label>
+    <select id="filter-pp" onchange="applyFilters()">
+      <option value="">All Platforms</option>
+      <option>YouTube</option>
+      <option>X / Twitter</option>
+      <option>TikTok</option>
+    </select>
+  </div>
+  <div>
+    <label>Storyline</label>
+    <select id="filter-story" onchange="applyFilters()">
+      <option value="">All Types</option>
+      <option>GHL</option>
+      <option>Top 10</option>
+      <option>Daily</option>
+    </select>
+  </div>
+  <span class="count-pill" id="count-pill">-- stories</span>
 </div>
 
-<!-- GRID -->
-<div class="grid" id="grid"></div>
+<div class="grid" id="story-grid"></div>
+<div class="empty" id="empty-state" style="display:none">No stories match the current filters.</div>
 
 <script>
-// ─── CHECKLIST DEFINITION ────────────────────────────────────────────────────
 const CHECKLIST = [
-  { id: 'title_accuracy',        label: 'Title Accuracy',         desc: 'Does the title correctly describe the video content?' },
-  { id: 'title_length',          label: 'Title Length',           desc: 'Is the title an appropriate length for this platform?' },
-  { id: 'desc_accuracy',         label: 'Description Accuracy',   desc: 'Does the description match what happens in the video?' },
-  { id: 'desc_engagement',       label: 'Description Engagement', desc: 'Is the description compelling and click-worthy?' },
-  { id: 'platform_fit',          label: 'Platform Fit',           desc: 'Is the tone/style right for this publish point (YT / X / TikTok)?' },
-  { id: 'factual_correctness',   label: 'Factual Correctness',    desc: 'Are team names, player names, and scores correct?' },
-  { id: 'clarity',               label: 'Clarity',                desc: 'Is the copy clear and easy to understand without prior context?' },
-  { id: 'brand_voice',           label: 'Brand Voice',            desc: "Does it align with WSC's expected copy style?" },
+  { id: 'accuracy-title',  label: 'Title Accuracy',         desc: 'Does the title correctly describe the video content?' },
+  { id: 'length-title',    label: 'Title Length',            desc: 'Is the title an appropriate length for this platform?' },
+  { id: 'accuracy-desc',   label: 'Description Accuracy',   desc: 'Does the description match what happens in the video?' },
+  { id: 'engagement-desc', label: 'Description Engagement', desc: 'Is the description compelling and click-worthy?' },
+  { id: 'platform-fit',    label: 'Platform Fit',            desc: 'Is the tone/style right for this publish point?' },
+  { id: 'factual',         label: 'Factual Correctness',     desc: 'Are team names, player names, and scores correct?' },
+  { id: 'clarity',         label: 'Clarity',                 desc: 'Is the copy clear and easy to understand without context?' },
+  { id: 'brand-voice',     label: 'Brand Voice',             desc: "Does it align with WSC's expected copy style?" },
 ];
 
-// ─── DEMO DATA ────────────────────────────────────────────────────────────────
-const DEMO_STORIES = [
-  {
-    id: 1,
-    title: "Gonzaga's Timme Dominates with 28-Point Masterclass in Final Four Thriller",
-    description: "Drew Timme was unstoppable in Gonzaga's gripping Final Four victory. The senior forward scored 28 points on efficient shooting, controlling the paint and hitting clutch free throws in the final minutes to seal a dramatic 3-point win.",
-    videoUrl: '', thumbnailUrl: '',
-    platform: 'youtube', storyline: 'ghl', sport: 'Basketball', duration: '3:00'
-  },
-  {
-    id: 2,
-    title: "Top 10 NCAA Buzzer Beaters of the Week",
-    description: "March Madness delivered. Watch the 10 most clutch finishes from this week's NCAA action — alley-oops, half-court shots, and last-second layups you have to see to believe.",
-    videoUrl: '', thumbnailUrl: '',
-    platform: 'x', storyline: 'top10', sport: 'Basketball', duration: '1:30'
-  },
-  {
-    id: 3,
-    title: "Daily Basketball Recap – Tuesday's Best Moments",
-    description: "Every bucket that mattered on Tuesday. From overtime heroics to dominant performances, here's your daily college basketball digest.",
-    videoUrl: '', thumbnailUrl: '',
-    platform: 'tiktok', storyline: 'daily', sport: 'Basketball', duration: '0:45'
-  },
-  {
-    id: 4,
-    title: "Epic Championship Game Highlights – NBA Finals Game 7",
-    description: "The series goes to a Game 7 decider. Both teams left everything on the floor in a thriller for the ages. Full game highlights, key plays, and the decisive moment in the final quarter.",
-    videoUrl: '', thumbnailUrl: '',
-    platform: 'youtube', storyline: 'ghl', sport: 'Basketball', duration: '5:00'
-  },
-  {
-    id: 5,
-    title: "Soccer's Best Goals This Week – Top 10",
-    description: "From stunning long-range efforts to slick team goals, these are the 10 best goals scored in world football this week. Vote for your favourite in the comments!",
-    videoUrl: '', thumbnailUrl: '',
-    platform: 'youtube', storyline: 'top10', sport: 'Soccer', duration: '2:00'
-  },
-  {
-    id: 6,
-    title: "Daily Football Digest – Today's Match Highlights",
-    description: "Everything you need to catch up on today's football action. All the goals, key moments, and talking points in under a minute.",
-    videoUrl: '', thumbnailUrl: '',
-    platform: 'tiktok', storyline: 'daily', sport: 'Soccer', duration: '0:55'
-  },
+const STORIES = [
+  { id: 1, sport: 'Tennis',    pp: 'YouTube',    storyline: 'GHL',
+    title: 'Alcaraz Delivers Stunning Comeback in 5-Set French Open Thriller',
+    desc: 'Carlos Alcaraz turns the match around after dropping the first two sets, showcasing relentless baseline play and clutch serving to clinch a dramatic win at Roland Garros.', video: null },
+  { id: 2, sport: 'Cricket',   pp: 'TikTok',     storyline: 'Daily',
+    title: 'Rohit Sharma Smashes 6 Sixes in a Single Over — Watch the Chaos',
+    desc: 'An over to forget for the bowler as Rohit Sharma goes absolutely ballistic, hitting six consecutive maximums to completely shift the momentum of the T20 match.', video: null },
+  { id: 3, sport: 'AFL',       pp: 'X / Twitter',storyline: 'Top 10',
+    title: "Best Marks of Round 12 — Spectacular Grabs You Didn't Expect",
+    desc: "From impossible grabs on the boundary to contested pack marks, Round 12 delivered some of the season's best aerial work. Here are the top 10 marks that had fans on their feet.", video: null },
+  { id: 4, sport: 'Tennis',    pp: 'TikTok',     storyline: 'Daily',
+    title: "Medvedev's Unreal Tweener Leaves the Crowd Speechless",
+    desc: 'Daniil Medvedev pulls off an outrageous between-the-legs winner at full stretch to save what looked like a certain passing shot. The crowd and the commentators can barely believe it.', video: null },
+  { id: 5, sport: 'Handball',  pp: 'YouTube',    storyline: 'GHL',
+    title: 'Game Highlights: France vs Denmark — EHF Champions League',
+    desc: 'A European handball classic between two powerhouses. France edge out Denmark in a high-intensity match packed with world-class saves, fast breaks, and a dramatic final minute.', video: null },
+  { id: 6, sport: 'Badminton', pp: 'X / Twitter',storyline: 'Top 10',
+    title: 'Top 10 Smashes of the Week — Badminton World Tour',
+    desc: 'Power, precision, and incredible reflexes — this week\'s Badminton World Tour delivered smashes that hit speeds above 400 km/h. Here are the ten that stood out from the rest.', video: null },
 ];
 
-// ─── PLATFORM / STORYLINE BADGE CONFIG ───────────────────────────────────────
-const PLATFORM_BADGE = {
-  youtube:   { label: 'YT',  cls: 'badge-yt' },
-  x:         { label: 'X',   cls: 'badge-x' },
-  tiktok:    { label: 'TK',  cls: 'badge-tiktok' },
-  instagram: { label: 'IG',  cls: 'badge-instagram' },
-  facebook:  { label: 'FB',  cls: 'badge-facebook' },
-};
-const STORYLINE_BADGE = {
-  ghl:     { label: 'GHL',     cls: 'badge-ghl' },
-  top10:   { label: 'Top 10',  cls: 'badge-top10' },
-  daily:   { label: 'Daily',   cls: 'badge-daily' },
-  weekly:  { label: 'Weekly',  cls: 'badge-weekly' },
-  monthly: { label: 'Monthly', cls: 'badge-monthly' },
-};
-
-// ─── STATE ────────────────────────────────────────────────────────────────────
-let allStories = [];
-let evalState  = {};   // { storyId: { itemId: { verdict, notes } } }
-
-// ─── LOAD & RENDER ────────────────────────────────────────────────────────────
-function loadStories() {
-  allStories = DEMO_STORIES;
-  document.getElementById('demoBadge').style.display = 'block';
-  buildSportFilter();
-  applyFilters();
-}
-
-function buildSportFilter() {
-  const sports = [...new Set(allStories.map(s => s.sport).filter(Boolean))].sort();
-  const sel = document.getElementById('filterSport');
-  sel.innerHTML = '<option value="all">All Sports</option>' +
-    sports.map(s => `<option value="${s}">${s}</option>`).join('');
-}
+const state = {};
+STORIES.forEach(s => { state[s.id] = { scores: {}, notes: '' }; });
 
 function applyFilters() {
-  const sport     = document.getElementById('filterSport').value;
-  const platform  = document.getElementById('filterPlatform').value;
-  const storyline = document.getElementById('filterStoryline').value;
-
-  const filtered = allStories.filter(s => {
-    if (sport     !== 'all' && s.sport     !== sport)     return false;
-    if (platform  !== 'all' && s.platform  !== platform)  return false;
-    if (storyline !== 'all' && s.storyline !== storyline) return false;
-    return true;
-  });
-
-  document.getElementById('statsLabel').innerHTML =
-    `Showing <strong>${filtered.length}</strong> of <strong>${allStories.length}</strong> stories`;
-
+  const sport = document.getElementById('filter-sport').value;
+  const pp    = document.getElementById('filter-pp').value;
+  const story = document.getElementById('filter-story').value;
+  const filtered = STORIES.filter(s =>
+    (!sport || s.sport === sport) &&
+    (!pp    || s.pp    === pp) &&
+    (!story || s.storyline === story)
+  );
   renderGrid(filtered);
 }
 
 function renderGrid(stories) {
-  const grid = document.getElementById('grid');
-  if (!stories.length) {
-    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
-      <i class="fas fa-search"></i>No stories match the current filters.</div>`;
-    return;
-  }
-  grid.innerHTML = stories.map(s => buildCard(s)).join('');
+  const grid  = document.getElementById('story-grid');
+  const empty = document.getElementById('empty-state');
+  document.getElementById('count-pill').textContent =
+    stories.length + ' stor' + (stories.length !== 1 ? 'ies' : 'y');
+  if (!stories.length) { grid.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  grid.innerHTML = stories.map(cardHTML).join('');
 }
 
-// ─── CARD HTML ────────────────────────────────────────────────────────────────
-function buildCard(s) {
-  const pb = PLATFORM_BADGE[s.platform]  || { label: s.platform || '?', cls: 'badge-sport' };
-  const sb = STORYLINE_BADGE[s.storyline] || { label: s.storyline || '?', cls: 'badge-sport' };
+function cardHTML(s) {
+  const items = CHECKLIST.map(c =>
+    '<div class="check-item">' +
+      '<div class="toggle-group">' +
+        '<button class="toggle-btn" onclick="setScore(' + s.id + ',\'' + c.id + '\',\'PASS\')" id="btn-' + s.id + '-' + c.id + '-pass">PASS</button>' +
+        '<button class="toggle-btn" onclick="setScore(' + s.id + ',\'' + c.id + '\',\'FAIL\')" id="btn-' + s.id + '-' + c.id + '-fail">FAIL</button>' +
+        '<button class="toggle-btn" onclick="setScore(' + s.id + ',\'' + c.id + '\',\'NA\')"   id="btn-' + s.id + '-' + c.id + '-na">N/A</button>' +
+      '</div>' +
+      '<div class="check-label"><strong>' + c.label + '</strong> &mdash; ' + c.desc + '</div>' +
+    '</div>'
+  ).join('');
 
-  const videoHtml = s.videoUrl
-    ? `<video src="${s.videoUrl}" ${s.thumbnailUrl ? `poster="${s.thumbnailUrl}"` : ''} controls preload="metadata" style="width:100%;height:100%;object-fit:contain"></video>`
-    : `<div class="video-placeholder"><i class="fas fa-play-circle"></i><span style="font-size:0.8rem">No video yet</span></div>`;
+  const videoHtml = s.video
+    ? '<video src="' + s.video + '" controls></video>'
+    : '<div class="video-placeholder"><div class="play-icon">&#9654;</div><span>No video preview</span></div>';
 
-  const checklistHtml = CHECKLIST.map(item => buildChecklistItem(s.id, item)).join('');
-
-  return `
-  <div class="card-wrap" id="card-${s.id}">
-    <div class="video-wrap">${videoHtml}</div>
-    <div class="card-body-inner">
-      <div class="badges">
-        <span class="badge badge-pill badge-sport" style="font-size:0.7rem">${s.sport || 'Sport'}</span>
-        <span class="badge badge-pill ${sb.cls}" style="font-size:0.7rem">${sb.label}</span>
-        <span class="badge badge-pill ${pb.cls}" style="font-size:0.7rem">${pb.label}</span>
-        ${s.duration ? `<span class="badge badge-pill badge-duration ml-auto" style="font-size:0.7rem">${s.duration}</span>` : ''}
-      </div>
-      <div class="copy-label">AI Title</div>
-      <div class="copy-title">${s.title || '<em style="color:#555">No title generated</em>'}</div>
-      <div class="copy-label">AI Description</div>
-      <div class="copy-desc">${s.description || '<em style="color:#555">No description generated</em>'}</div>
-      <button class="eval-toggle" onclick="toggleEval(${s.id}, this)">
-        <span><i class="fas fa-clipboard-check mr-2"></i>Evaluate Copy</span>
-        <span id="score-${s.id}"><i class="fas fa-chevron-down"></i></span>
-      </button>
-    </div>
-    <div class="eval-panel" id="eval-${s.id}">
-      <div class="eval-header">
-        <span>Evaluation Checklist</span>
-        <div class="score-pills">
-          <span class="score-pass" id="pass-count-${s.id}">✓ 0</span>
-          <span class="score-fail" id="fail-count-${s.id}">✗ 0</span>
-        </div>
-      </div>
-      <div id="checklist-${s.id}">${checklistHtml}</div>
-      <div id="summary-${s.id}"></div>
-    </div>
-  </div>`;
+  return (
+    '<div class="card" id="card-' + s.id + '">' +
+      '<div class="video-wrap">' + videoHtml + '</div>' +
+      '<div class="card-body">' +
+        '<div class="badges-row">' +
+          '<span class="badge sport">' + s.sport + '</span>' +
+          '<span class="badge story">' + s.storyline + '</span>' +
+          '<span class="badge pp">' + s.pp + '</span>' +
+        '</div>' +
+        '<div><div class="copy-title">' + s.title + '</div>' +
+        '<div class="copy-desc">' + s.desc + '</div></div>' +
+        '<button class="checklist-toggle" onclick="toggleChecklist(' + s.id + ', this)">' +
+          '<span class="arrow">&#9658;</span> Evaluation Checklist' +
+        '</button>' +
+        '<div class="checklist" id="checklist-' + s.id + '">' +
+          items +
+          '<textarea class="notes-field" placeholder="Notes (optional)..." ' +
+            'onchange="state[' + s.id + '].notes = this.value"></textarea>' +
+        '</div>' +
+        '<div class="score-row">' +
+          '<span class="score-label">Score</span>' +
+          '<span class="score-badge score-0" id="score-' + s.id + '">&mdash;</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
 }
 
-function buildChecklistItem(storyId, item) {
-  return `
-  <div class="checklist-item">
-    <div class="item-label">${item.label}</div>
-    <div class="item-desc">${item.desc}</div>
-    <div class="verdict-btns">
-      <button class="verdict-btn" id="btn-${storyId}-${item.id}-pass"
-        onclick="setVerdict(${storyId},'${item.id}','pass')">✓ Pass</button>
-      <button class="verdict-btn" id="btn-${storyId}-${item.id}-fail"
-        onclick="setVerdict(${storyId},'${item.id}','fail')">✗ Fail</button>
-      <button class="verdict-btn" id="btn-${storyId}-${item.id}-na"
-        onclick="setVerdict(${storyId},'${item.id}','na')">— N/A</button>
-    </div>
-    <textarea class="notes-field" id="notes-${storyId}-${item.id}"
-      placeholder="Describe the issue..."
-      style="display:none"
-      oninput="saveNotes(${storyId},'${item.id}',this.value)"
-      rows="2"></textarea>
-  </div>`;
+function toggleChecklist(id, btn) {
+  btn.classList.toggle('open');
+  document.getElementById('checklist-' + id).classList.toggle('open');
 }
 
-// ─── EVALUATION LOGIC ─────────────────────────────────────────────────────────
-function toggleEval(id, btn) {
-  const panel = document.getElementById(`eval-${id}`);
-  const isOpen = panel.classList.contains('open');
-  panel.classList.toggle('open');
-  btn.querySelector('span:last-child').innerHTML =
-    isOpen ? '<i class="fas fa-chevron-down"></i>' : '<i class="fas fa-chevron-up"></i>';
-}
-
-function setVerdict(storyId, itemId, verdict) {
-  if (!evalState[storyId]) evalState[storyId] = {};
-  const cur = evalState[storyId][itemId];
-  const newVerdict = (cur && cur.verdict === verdict) ? null : verdict;
-
-  evalState[storyId][itemId] = {
-    verdict: newVerdict,
-    notes: (cur && cur.notes) || ''
-  };
-
-  // Update button styles
-  ['pass','fail','na'].forEach(v => {
-    const btn = document.getElementById(`btn-${storyId}-${itemId}-${v}`);
+function setScore(storyId, checkId, value) {
+  state[storyId].scores[checkId] = value;
+  ['PASS','FAIL','NA'].forEach(function(v) {
+    var btn = document.getElementById('btn-' + storyId + '-' + checkId + '-' + v.toLowerCase());
     if (!btn) return;
-    btn.className = 'verdict-btn' + (newVerdict === v ? ` active-${v}` : '');
+    btn.classList.remove('active-pass','active-fail','active-na');
+    if (v === value) btn.classList.add('active-' + v.toLowerCase());
   });
-
-  // Show/hide notes
-  const notesEl = document.getElementById(`notes-${storyId}-${itemId}`);
-  if (notesEl) {
-    notesEl.style.display = newVerdict === 'fail' ? 'block' : 'none';
-    if (newVerdict !== 'fail') notesEl.value = '';
-  }
-
   updateScore(storyId);
 }
 
-function saveNotes(storyId, itemId, value) {
-  if (evalState[storyId] && evalState[storyId][itemId]) {
-    evalState[storyId][itemId].notes = value;
-  }
-}
-
 function updateScore(storyId) {
-  const state = evalState[storyId] || {};
-  const verdicts = Object.values(state).map(v => v.verdict).filter(Boolean);
-  const passCount = verdicts.filter(v => v === 'pass').length;
-  const failCount = verdicts.filter(v => v === 'fail').length;
-  const answered  = verdicts.length;
-
-  document.getElementById(`pass-count-${storyId}`).textContent = `✓ ${passCount}`;
-  document.getElementById(`fail-count-${storyId}`).textContent = `✗ ${failCount}`;
-
-  // Update toggle score badge
-  const scoreEl = document.getElementById(`score-${storyId}`);
-  if (answered > 0) {
-    const badgeCls = failCount === 0 ? 'score-pass' : 'score-fail';
-    scoreEl.innerHTML = `<span class="${badgeCls}" style="margin-right:6px">${passCount}/${answered}</span><i class="fas fa-chevron-up"></i>`;
-  }
-
-  // Summary bar
-  const summary = document.getElementById(`summary-${storyId}`);
-  if (answered > 0) {
-    summary.innerHTML = failCount === 0
-      ? `<div class="summary-bar summary-pass">All ${passCount} checked items passed</div>`
-      : `<div class="summary-bar summary-fail">${failCount} issue${failCount > 1 ? 's' : ''} found — ${passCount} passed</div>`;
-  } else {
-    summary.innerHTML = '';
-  }
+  var scores = Object.values(state[storyId].scores);
+  var passed = scores.filter(function(v){ return v === 'PASS'; }).length;
+  var total  = scores.filter(function(v){ return v !== 'NA'; }).length;
+  var badge  = document.getElementById('score-' + storyId);
+  if (!scores.length) { badge.textContent = '--'; badge.className = 'score-badge score-0'; return; }
+  badge.textContent = passed + ' / ' + total + ' passed';
+  var pct = total ? passed / total : 0;
+  badge.className = 'score-badge ' + (pct >= 0.75 ? 'score-high' : pct >= 0.5 ? 'score-mid' : 'score-low');
 }
 
-// ─── PLATFORM LIMITS TOGGLE ───────────────────────────────────────────────────
-function toggleLimits(btn) {
-  const table = document.getElementById('limitsTable');
-  const chevron = document.getElementById('limitsChevron');
-  const isOpen = table.classList.toggle('open');
-  chevron.className = isOpen ? 'fas fa-chevron-up' : 'fas fa-chevron-down';
-  chevron.style.fontSize = '0.7rem';
-}
-
-// ─── INIT ─────────────────────────────────────────────────────────────────────
-loadStories();
+applyFilters();
 </script>
 </body>
 </html>
